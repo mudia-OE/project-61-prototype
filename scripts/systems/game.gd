@@ -22,9 +22,17 @@ var message := "Find the purple emblem. It works without pressing a key."
 var status_label: Label
 var message_label: Label
 var help_label: Label
+var journal_panel: ColorRect
+var flash_overlay: ColorRect
+var tile_textures := {}
+var prop_textures := {}
+var artifact_textures := {}
+var clerk_texture: Texture2D
 var walls: Array[StaticBody2D] = []
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_load_art()
 	_make_ui()
 	_make_walls()
 	player = PlayerScript.new()
@@ -135,6 +143,7 @@ func _switch_era() -> void:
 	transition_pending = false
 	message = "Age 17 — the past." if era == "past" else "Age 78 — the present looks different." if variant == "archive" else "Age 78 — the present."
 	_add_knowledge("I experienced a shift between bodies 61 years apart.")
+	_pulse_transition()
 	queue_redraw()
 	_refresh_ui()
 
@@ -199,21 +208,49 @@ func _restore(snapshot: Dictionary) -> void:
 func _make_ui() -> void:
 	var canvas := CanvasLayer.new()
 	add_child(canvas)
+	var top_frame := ColorRect.new()
+	top_frame.color = Color("202631e8")
+	top_frame.size = Vector2(768, 62)
+	top_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(top_frame)
+	var bottom_frame := ColorRect.new()
+	bottom_frame.color = Color("202631ee")
+	bottom_frame.position = Vector2(0, 508)
+	bottom_frame.size = Vector2(768, 68)
+	bottom_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(bottom_frame)
 	status_label = Label.new()
 	status_label.position = Vector2(12, 8)
 	status_label.add_theme_font_size_override("font_size", 16)
 	canvas.add_child(status_label)
 	message_label = Label.new()
-	message_label.position = Vector2(12, 520)
+	message_label.position = Vector2(16, 519)
 	message_label.size = Vector2(744, 50)
 	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	message_label.add_theme_font_size_override("font_size", 15)
 	canvas.add_child(message_label)
+	journal_panel = ColorRect.new()
+	journal_panel.color = Color("202631f4")
+	journal_panel.position = Vector2(10, 72)
+	journal_panel.size = Vector2(500, 298)
+	journal_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	journal_panel.visible = false
+	canvas.add_child(journal_panel)
 	help_label = Label.new()
-	help_label.position = Vector2(12, 34)
-	help_label.size = Vector2(720, 260)
+	help_label.position = Vector2(16, 37)
+	help_label.size = Vector2(720, 300)
 	help_label.add_theme_font_size_override("font_size", 14)
 	canvas.add_child(help_label)
+	flash_overlay = ColorRect.new()
+	flash_overlay.color = Color(0.42, 0.24, 0.58, 0.0)
+	flash_overlay.size = MAP_SIZE
+	flash_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(flash_overlay)
+
+func _pulse_transition() -> void:
+	flash_overlay.color.a = 0.38
+	var tween := create_tween()
+	tween.tween_property(flash_overlay, "color:a", 0.0, 0.45)
 
 func _refresh_ui() -> void:
 	if status_label == null:
@@ -223,11 +260,26 @@ func _refresh_ui() -> void:
 	var minute := total % 60
 	status_label.text = "%s  |  %02d:%02d  |  %s" % ["PAST • 17" if era == "past" else "PRESENT • 78", hour, minute, "PAUSED" if paused else ""]
 	message_label.text = message
+	journal_panel.visible = journal_open
 	if journal_open:
-		help_label.text = "JOURNAL (J to close)\n" + "\n".join(knowledge)
+		help_label.position = Vector2(26, 84)
+		help_label.size = Vector2(470, 270)
+		help_label.text = "OBSERVATIONS   [ J to close ]\n\n" + "\n".join(knowledge)
 	else:
+		help_label.position = Vector2(16, 37)
+		help_label.size = Vector2(740, 25)
 		help_label.text = "WASD / arrows move   E inspect/talk   J journal   Esc pause   F5 save   F9 load   R restart"
 	queue_redraw()
+
+func _load_art() -> void:
+	for age in ["past", "present"]:
+		for kind in ["pavement", "road", "grass", "wall", "roof", "window", "door", "soil", "trim"]:
+			tile_textures[age + "_" + kind] = load("res://assets/tiles/%s_%s.png" % [age, kind])
+		for kind in ["bench", "lamp", "sign", "crate", "plant", "desk"]:
+			prop_textures[age + "_" + kind] = load("res://assets/props/%s_%s.png" % [age, kind])
+	artifact_textures["genuine"] = load("res://assets/props/caste_i_original.png")
+	artifact_textures["replica"] = load("res://assets/props/caste_i_replica.png")
+	clerk_texture = load("res://assets/characters/clerk.png")
 
 func _make_walls() -> void:
 	for data in [Rect2(0, 0, 768, 25), Rect2(0, 551, 768, 25),
@@ -247,28 +299,109 @@ func _make_walls() -> void:
 
 func _draw() -> void:
 	var past := era == "past"
+	var era_key := "past" if past else "present"
 	var variant := HistoryResolver.present_variant(events, elapsed_minutes)
-	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color("8a7c65") if past else Color("667781"))
-	for x in range(0, 768, 32):
-		for y in range(0, 576, 32):
-			draw_rect(Rect2(x, y, 31, 31), Color("a8997c") if past else Color("82919a"), false, 1)
+	# The street plan never changes. Material, wear, and civic signage do.
+	for tx in range(24):
+		for ty in range(18):
+			var kind := "pavement"
+			if (tx >= 6 and tx <= 17 and ty >= 7 and ty <= 10) or (tx >= 10 and tx <= 13 and ty >= 4 and ty <= 16):
+				kind = "road"
+			elif (tx <= 3 or tx >= 20) and ty >= 6 and ty <= 13:
+				kind = "grass"
+			elif (tx + ty * 3) % 13 == 0:
+				kind = "soil"
+			_draw_tile(era_key, kind, Vector2(tx * 32, ty * 32))
+	# Cracked curbs and the same junction remain recognizable in both periods.
+	var curb := Color("c5ad83") if past else Color("a0acb1")
+	for y in [222, 355]:
+		draw_line(Vector2(193, y), Vector2(565, y), curb, 2)
+	for x in [315, 450]:
+		draw_line(Vector2(x, 166), Vector2(x, 507), curb, 2)
 	for wall in walls:
 		var pos := wall.position
 		var size: Vector2 = wall.get_child(0).shape.size
-		draw_rect(Rect2(pos - size / 2.0, size), Color("51483a") if past else Color("3c4d58"))
-	var building_color := Color("a46d42") if past else Color("668e86") if variant == "archive" else Color("515d65")
-	draw_rect(Rect2(201, 191, 78, 107), building_color)
-	draw_rect(Rect2(226, 287, 30, 11), Color("e1c99d") if past or variant == "archive" else Color("776969"))
-	draw_string(ThemeDB.fallback_font, Vector2(207, 211), "CLERK" if past else "ARCHIVE" if variant == "archive" else "CLOSED", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
-	draw_circle(Vector2(240, 245), 12, Color("d9b785") if past else Color("c5c0b0"))
+		var block := Rect2(pos - size / 2.0, size)
+		_draw_block(era_key, block)
+	# The tower, an upper-district landmark, is the same structure after 61 years.
+	draw_rect(Rect2(331, 97, 29, 46), Color("665443") if past else Color("36434f"))
+	draw_circle(Vector2(346, 117), 12, Color("d9c6a2") if past else Color("adb9c2"))
+	draw_line(Vector2(346, 117), Vector2(346, 109), Color("39332b"), 2)
+	draw_line(Vector2(346, 117), Vector2(352, 120), Color("39332b"), 2)
+	# A compact open-front registry stand remains interactable without changing collision.
+	for ix in range(3):
+		_draw_tile(era_key, "roof", Vector2(200 + ix * 27, 190))
+	_draw_tile(era_key, "wall", Vector2(202, 220))
+	_draw_tile(era_key, "window", Vector2(225, 220))
+	_draw_tile(era_key, "wall", Vector2(249, 220))
+	_draw_prop(era_key, "desk" if past or variant == "archive" else "crate", Vector2(216, 240))
+	var sign_color := Color("665443") if past else Color("465c55") if variant == "archive" else Color("36434f")
+	draw_rect(Rect2(204, 205, 73, 17), sign_color)
+	draw_string(ThemeDB.fallback_font, Vector2(207, 218), "REGISTRY" if past else "ARCHIVE" if variant == "archive" else "CLOSED", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("f0e4cf") if past else Color("d2dde1"))
+	if past:
+		draw_texture_rect(clerk_texture, Rect2(224, 224, 32, 48), false)
+	else:
+		_draw_prop(era_key, "sign", Vector2(218, 239))
+	# Props sit along the street edge, leaving the original walk routes open.
+	_draw_prop(era_key, "bench", Vector2(441, 169))
+	_draw_prop(era_key, "lamp", Vector2(497, 252))
+	_draw_prop(era_key, "lamp", Vector2(102, 238))
+	_draw_prop(era_key, "plant", Vector2(34, 237))
+	_draw_prop(era_key, "plant", Vector2(677, 336))
+	_draw_prop(era_key, "crate", Vector2(276, 288))
+	_draw_prop(era_key, "sign", Vector2(448, 440))
+	draw_string(ThemeDB.fallback_font, Vector2(446, 455), "UPPER" if past else "CIVIC", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("f3e7d0") if past else Color("dce7e8"))
+	# Warm daylight and cooler institutional evening pull the two eras apart.
+	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color(0.48, 0.28, 0.11, 0.07) if past else Color(0.08, 0.18, 0.31, 0.2))
+	_draw_light(Vector2(521, 268), past)
+	_draw_light(Vector2(126, 254), past)
 	if past and not "brass_key" in inventories["past"]:
-		draw_rect(Rect2(145, 185, 12, 10), Color("d3ac47"))
+		draw_rect(Rect2(145, 185, 12, 10), Color("d3ac47"), true)
 	var artifact_pos := HistoryResolver.artifact_position(era, variant)
-	_draw_emblem(artifact_pos, true)
-	_draw_emblem(Vector2(648, 213), false)
-	draw_string(ThemeDB.fallback_font, Vector2(278, 498), "The same street, 61 years apart", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("ede4d2"))
+	_draw_tapestry(artifact_pos, true)
+	_draw_tapestry(Vector2(648, 213), false)
+	draw_string(ThemeDB.fallback_font, Vector2(288, 493), "LOWER APPROACH", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("e3d3b4") if past else Color("b5c3c9"))
 
-func _draw_emblem(pos: Vector2, genuine: bool) -> void:
-	draw_rect(Rect2(pos - Vector2(11, 14), Vector2(22, 28)), Color("eee2cb") if genuine else Color("b5aa9d"))
-	draw_colored_polygon(PackedVector2Array([pos + Vector2(0, -9), pos + Vector2(8, 0), pos + Vector2(0, 9), pos + Vector2(-8, 0)]), Color("693d9c"))
-	draw_circle(pos, 3, Color("e8d6fb"))
+func _draw_tile(era_key: String, kind: String, pos: Vector2) -> void:
+	draw_texture_rect(tile_textures[era_key + "_" + kind], Rect2(pos, Vector2(32, 32)), false)
+
+func _draw_block(era_key: String, rect: Rect2) -> void:
+	var tile_size := 32
+	for x in range(int(rect.position.x), int(rect.end.x), tile_size):
+		for y in range(int(rect.position.y), int(rect.end.y), tile_size):
+			var kind := "roof" if y < rect.position.y + 32 else "wall"
+			var visible_size := Vector2(minf(32.0, rect.end.x - float(x)), minf(32.0, rect.end.y - float(y)))
+			draw_texture_rect_region(tile_textures[era_key + "_" + kind], Rect2(Vector2(x, y), visible_size), Rect2(Vector2.ZERO, visible_size))
+	draw_rect(rect, Color("39332b") if era_key == "past" else Color("202630"), false, 2)
+	if rect.position.y < 200.0:
+		# The upper approach keeps a more formal, maintained facade.
+		var stone_trim := Color("d9c6a2") if era_key == "past" else Color("adb9c2")
+		draw_rect(Rect2(rect.position.x + 4, rect.end.y - 11, rect.size.x - 8, 3), stone_trim)
+		for pillar_x in [rect.position.x + 7, rect.end.x - 11]:
+			draw_rect(Rect2(pillar_x, rect.position.y + 27, 3, rect.size.y - 31), stone_trim.darkened(0.2))
+	else:
+		# Repairs, grime, and small plants mark the lower street.
+		var worn := Color("665443") if era_key == "past" else Color("465c55")
+		draw_line(rect.position + Vector2(19, 41), rect.position + Vector2(28, 44), worn, 2)
+		draw_line(rect.end - Vector2(36, 17), rect.end - Vector2(22, 17), worn, 2)
+	if rect.size.x > 95 and rect.size.y > 50 and rect.position.y > 30:
+		_draw_tile(era_key, "window", rect.position + Vector2(20, 28))
+		_draw_tile(era_key, "window", rect.position + Vector2(rect.size.x - 48, 28))
+		_draw_tile(era_key, "door", rect.position + Vector2(rect.size.x / 2.0 - 16, 29))
+
+func _draw_prop(era_key: String, kind: String, pos: Vector2) -> void:
+	draw_texture_rect(prop_textures[era_key + "_" + kind], Rect2(pos, Vector2(48, 48)), false)
+
+func _draw_light(pos: Vector2, past: bool) -> void:
+	var base := Color(0.96, 0.72, 0.38, 0.025) if past else Color(0.46, 0.68, 0.81, 0.025)
+	for radius in [50.0, 35.0, 20.0]:
+		draw_circle(pos, radius, base)
+
+func _draw_tapestry(pos: Vector2, genuine: bool) -> void:
+	var texture: Texture2D = artifact_textures["genuine" if genuine else "replica"]
+	if genuine:
+		var support := Color("665443") if era == "past" else Color("36434f")
+		draw_line(pos + Vector2(-16, -20), pos + Vector2(17, -20), support, 3)
+		draw_line(pos + Vector2(-13, -21), pos + Vector2(-13, 20), support, 2)
+		draw_line(pos + Vector2(14, -21), pos + Vector2(14, 20), support, 2)
+	draw_texture_rect(texture, Rect2(pos - Vector2(16, 20), Vector2(32, 40)), false)

@@ -11,7 +11,14 @@ func run_tests() -> void:
 	for i in range(5):
 		await physics_frame
 	_assert(game.era == "present", "starts in present")
+	_assert(game.tile_textures.size() == 18 and game.prop_textures.size() == 12, "both eras load tile and prop art")
+	_assert(game.player.sprite.texture.get_size() == Vector2(96, 192), "character frames are 32 by 48")
+	_assert(game.artifact_textures.size() == 2, "both artifact forms load")
 	var present_origin: Vector2 = game.player.position
+	game.player.position = Vector2(648, 213)
+	for i in range(4):
+		await physics_frame
+	_assert(game.era == "present", "replica stays inert")
 	game.player.position = Vector2(604, 300)
 	for i in range(5):
 		await physics_frame
@@ -20,6 +27,9 @@ func run_tests() -> void:
 	_assert(game.era == "past", "artifact area triggers accidental jump")
 	_assert(game.player.position == Vector2(130, 420), "arrives at younger body's position")
 	_assert(game.body_positions["present"].distance_to(Vector2(604, 300)) < 1.0, "stores older body's position")
+	game.player.position = Vector2(150, 190)
+	game._interact()
+	_assert("brass_key" in game.inventories["past"], "past body can acquire an item")
 	game.player.position = Vector2(240, 245)
 	game._interact()
 	game._choose_preservation()
@@ -30,6 +40,7 @@ func run_tests() -> void:
 	await process_frame
 	_assert(game.era == "present", "return works")
 	_assert(game.player.position.distance_to(Vector2(604, 300)) < 1.0, "arrives at older body's position")
+	_assert(not "brass_key" in game.inventories["present"], "physical inventory stays in its era")
 	_assert(HistoryResolver.present_variant(game.events, game.elapsed_minutes) == "archive", "present is altered")
 	_assert(HistoryResolver.artifact_position("present", "archive") == Vector2(515, 164), "artifact relocated")
 	_assert(game.knowledge.has("I asked the clerk to preserve the register in the past."), "knowledge retained")

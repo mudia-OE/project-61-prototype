@@ -1,7 +1,12 @@
 extends CharacterBody2D
 
 const SPEED := 155.0
+const YOUNG_TEXTURE = preload("res://assets/characters/young_walk.png")
+const OLD_TEXTURE = preload("res://assets/characters/old_walk.png")
 var older := true
+var sprite: Sprite2D
+var direction := 0
+var walk_clock := 0.0
 
 func _ready() -> void:
 	var shape := CollisionShape2D.new()
@@ -16,25 +21,35 @@ func _ready() -> void:
 	camera.limit_bottom = 576
 	add_child(camera)
 	camera.make_current()
-	queue_redraw()
+	sprite = Sprite2D.new()
+	sprite.name = "AgeSprite"
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.texture = OLD_TEXTURE
+	sprite.hframes = 3
+	sprite.vframes = 4
+	add_child(sprite)
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	velocity = Input.get_vector("move_left", "move_right", "move_up", "move_down") * SPEED
 	move_and_slide()
+	if velocity.length_squared() > 1.0:
+		walk_clock += delta * 7.0
+		if absf(velocity.x) > absf(velocity.y):
+			direction = 2 if velocity.x > 0.0 else 1
+		else:
+			direction = 0 if velocity.y > 0.0 else 3
+		sprite.frame_coords = Vector2i(1 + (int(walk_clock) % 2), direction)
+	else:
+		walk_clock = 0.0
+		sprite.frame_coords = Vector2i(0, direction)
 
 func set_age(is_older: bool) -> void:
 	older = is_older
-	queue_redraw()
+	if sprite != null:
+		sprite.texture = OLD_TEXTURE if older else YOUNG_TEXTURE
+		sprite.frame_coords = Vector2i(0, direction)
 
 func _draw() -> void:
-	var coat := Color("344e64") if older else Color("9a653f")
-	var hair := Color("c9c2b0") if older else Color("302820")
-	draw_rect(Rect2(-11, -10, 22, 24), coat)
-	draw_rect(Rect2(-8, -22, 16, 15), Color("d6a778"))
-	draw_rect(Rect2(-9, -23, 18, 5), hair)
-	draw_rect(Rect2(-9, 13, 7, 10), Color("252836"))
-	draw_rect(Rect2(2, 13, 7, 10), Color("252836"))
-	if older:
-		draw_line(Vector2(11, 0), Vector2(15, 20), Color("b9b5a6"), 2)
+	draw_colored_polygon(PackedVector2Array([Vector2(-13, 20), Vector2(-8, 17), Vector2(8, 17), Vector2(13, 20), Vector2(8, 23), Vector2(-8, 23)]), Color(0.08, 0.09, 0.11, 0.3))

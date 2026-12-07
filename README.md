@@ -1,10 +1,12 @@
-# Project 61 mechanics prototype
+# Project 61 visual prototype 0.2
 
-This is a small, playable Godot test of the rules in [Core Game Design & First Demo](https://docs.google.com/document/d/1SRqZuSBEgppGd8ECWRZg39sLp8Skvqvn3fe9dnYujzU/edit). It uses placeholders and one consequence, with no developed storyline.
+This is a small, playable Godot test of the rules in [Core Game Design & First Demo](https://docs.google.com/document/d/1SRqZuSBEgppGd8ECWRZg39sLp8Skvqvn3fe9dnYujzU/edit). Version 0.2 layers an original pixel-art test kit over the existing mechanics, with no developed storyline.
 
 ## Setup
 
 Use **Godot 4.7.2 stable** (`.godot-version`). Open `project.godot` and press F6 or F5. The project targets desktop and uses the Compatibility renderer. No external assets or plugins are required.
+
+The art uses 32 × 48 protagonist frames, 32 × 32 environment tiles, integer viewport scaling, and nearest texture filtering. See [the visual prototype notes](docs/visual-prototype-v0.2.md) for the asset inventory and design decisions. The checked-in PNGs are ready to use; Pillow is needed only to regenerate them with `python3 tools/generate_art.py`.
 
 ## Play
 
@@ -22,4 +24,4 @@ Run `godot --headless --path . -s res://tests/test_prototype.gd` for transition,
 
 ## Repository
 
-The source tree excludes `.godot/` caches and `exports/` builds. The `main` branch should stay runnable. The GitHub repository owner, collaborator access, and two-person task split remain team setup decisions.
+The source tree excludes `.godot/` caches, intermediate files, and build exports. The `main` branch should stay runnable. Collaborator access and the two-person task split remain team setup decisions.
