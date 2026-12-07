@@ -1,0 +1,32 @@
+config_version=5
+
+[application]
+
+config/name="Project 61 Prototype"
+run/main_scene="res://scenes/world/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=768
+window/size/viewport_height=576
+window/stretch/mode="canvas_items"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+textures/vram_compression/import_etc2_astc=true
+
+[input]
+
+move_left={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":65),Object(InputEventKey,"physical_keycode":4194319)]}
+move_right={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":68),Object(InputEventKey,"physical_keycode":4194321)]}
+move_up={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":87),Object(InputEventKey,"physical_keycode":4194320)]}
+move_down={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":83),Object(InputEventKey,"physical_keycode":4194322)]}
+interact={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":69)]}
+journal={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":74)]}
+save_game={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":4194336)]}
+load_game={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":4194337)]}
+restart_game={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":82)]}

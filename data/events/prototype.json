@@ -1,0 +1,11 @@
+{
+  "artifact_id": "caste_i_original_01",
+  "deadline_minutes": 90,
+  "events": {
+    "preserve_register": {
+      "action": "Ask the clerk to preserve the register",
+      "present_variant": "archive",
+      "artifact_present_position": [515, 164]
+    }
+  }
+}
