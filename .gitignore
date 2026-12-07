@@ -1,5 +1,6 @@
 .godot/
 .DS_Store
 exports/
+outputs/
 work/
 *.tmp
