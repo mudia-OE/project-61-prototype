@@ -15,7 +15,7 @@ This is a small, playable Godot test of the rules in [Core Game Design & First D
 
 **macOS:** Download and unzip the file, then open `Project61-v0.2.1.app`. Godot is not required. If macOS blocks the unsigned prototype, right-click the app in Finder and choose **Open**.
 
-The repository and its release are currently private, so GitHub sign-in is required to download.
+Both downloads are available from this public repository without GitHub sign-in.
 
 ## Setup
 
