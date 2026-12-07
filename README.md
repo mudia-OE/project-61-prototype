@@ -4,13 +4,18 @@ This is a small, playable Godot test of the rules in [Core Game Design & First D
 
 ## Download the playable prototype
 
-**[Download Project 61 for macOS (v0.2.1 ZIP)](https://github.com/mudia-OE/project-61-prototype/releases/download/v0.2.1/Project61-macOS-v0.2.1.zip)** · [Release notes](https://github.com/mudia-OE/project-61-prototype/releases/tag/v0.2.1)
+| Platform | Playable build |
+| --- | --- |
+| Windows (x86-64) | **[Download ZIP](https://github.com/mudia-OE/project-61-prototype/releases/download/v0.2.1/Project61-Windows-v0.2.1.zip)** |
+| macOS (10.15+) | **[Download ZIP](https://github.com/mudia-OE/project-61-prototype/releases/download/v0.2.1/Project61-macOS-v0.2.1.zip)** |
 
-1. On macOS 10.15 or later, download and unzip the file.
-2. Open `Project61-v0.2.1.app` to play. Godot is not required for this build.
-3. If macOS blocks the unsigned prototype, right-click the app in Finder and choose **Open**.
+[Release notes](https://github.com/mudia-OE/project-61-prototype/releases/tag/v0.2.1)
 
-The repository and its release are currently private, so GitHub sign-in is required to download. A desktop build for other operating systems has not been exported yet.
+**Windows:** Extract the whole ZIP, then run `Project61.exe`. Keep `Project61.pck` beside it. Godot is not required. The build is unsigned, so Windows may show a publisher warning.
+
+**macOS:** Download and unzip the file, then open `Project61-v0.2.1.app`. Godot is not required. If macOS blocks the unsigned prototype, right-click the app in Finder and choose **Open**.
+
+The repository and its release are currently private, so GitHub sign-in is required to download.
 
 ## Setup
 
