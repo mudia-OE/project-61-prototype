@@ -13,7 +13,7 @@ This is a small, playable Godot test of the rules in [Core Game Design & First D
 
 **Windows:** Extract the whole ZIP, then run `Project61.exe`. Keep `Project61.pck` beside it. Godot is not required. The build is unsigned, so Windows may show a publisher warning.
 
-**macOS:** Download and unzip the file, then open `Project61-v0.2.3.app`. Godot is not required. If macOS blocks the unsigned prototype, right-click the app in Finder and choose **Open**.
+**macOS:** Download the ZIP again if you have an earlier 0.2.3 copy, unzip it, then open `Project61-v0.2.3.app`. Godot is not required. The app has a valid ad hoc signature but is not Apple notarized. If macOS blocks it, try opening it once, then go to **System Settings → Privacy & Security** and choose **Open Anyway** for Project61. If you still see “damaged,” delete the old extracted app and unzip the new download before trying again.
 
 Both downloads are available from this public repository without GitHub sign-in.
 
