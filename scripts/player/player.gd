@@ -50,6 +50,7 @@ func _physics_process(delta: float) -> void:
 
 func set_age(is_older: bool) -> void:
 	older = is_older
+	collision_mask = 1 if older else 1 | 16
 	if sprite != null:
 		sprite.texture = OLD_TEXTURE if older else YOUNG_TEXTURE
 		sprite.frame_coords = Vector2i(0, direction)

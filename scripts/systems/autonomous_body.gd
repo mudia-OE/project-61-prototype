@@ -28,6 +28,7 @@ func _ready() -> void:
 
 func configure(body_era: String, start: Vector2, waypoints: PackedVector2Array, wall_rects: Array[Rect2]) -> void:
 	era_id = body_era
+	collision_mask = 1 if era_id == "present" else 1 | 16
 	position = start
 	route = waypoints
 	waypoint_index = 1 if route.size() > 1 else 0

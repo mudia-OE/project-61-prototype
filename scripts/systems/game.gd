@@ -6,6 +6,8 @@ const MAP_SIZE := Vector2(768, 576)
 const ARTIFACT_RADIUS := 19.0
 const ARTIFACT_RELEASE_DISTANCE := 40.0
 const INTERACT_RANGE := 48.0
+const REGISTRY_INTERACT_POINT := Vector2(240, 282)
+const PAST_COLLISION_LAYER := 16
 
 var player: CharacterBody2D
 var artifact_area: Area2D
@@ -32,6 +34,7 @@ var prop_textures := {}
 var artifact_textures := {}
 var clerk_texture: Texture2D
 var walls: Array[StaticBody2D] = []
+var registry_blockers: Array[Dictionary] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -61,10 +64,14 @@ func _create_body_agents() -> void:
 			Vector2(490, 495), Vector2(490, 320), Vector2(550, 300), Vector2(550, 210),
 			Vector2(470, 210), Vector2(230, 285), Vector2(230, 420)])}
 	for body_era in ["past", "present"]:
+		var era_collision_rects := collision_rects.duplicate()
+		for blocker in registry_blockers:
+			if blocker["layer"] == 1 or body_era == "past":
+				era_collision_rects.append(blocker["rect"])
 		var agent = AutonomousBodyScript.new()
 		agent.name = "BodyRoutine_" + body_era
 		add_child(agent)
-		agent.configure(body_era, body_positions[body_era], routes[body_era], collision_rects)
+		agent.configure(body_era, body_positions[body_era], routes[body_era], era_collision_rects)
 		agent.set_active(body_era != era)
 		body_agents[body_era] = agent
 
@@ -123,7 +130,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_refresh_ui()
 
 func _interact() -> void:
-	if era == "past" and player.position.distance_to(Vector2(240, 245)) <= INTERACT_RANGE:
+	if era == "past" and player.position.distance_to(REGISTRY_INTERACT_POINT) <= INTERACT_RANGE:
 		if events["preserved"]:
 			message = "Clerk: The register will remain accessible."
 		elif elapsed_minutes >= 90.0:
@@ -136,7 +143,7 @@ func _interact() -> void:
 			message = "You picked up a brass key. It stays with this body."
 		else:
 			message = "The key is already in your pocket."
-	elif era == "present" and player.position.distance_to(Vector2(240, 245)) <= INTERACT_RANGE:
+	elif era == "present" and player.position.distance_to(REGISTRY_INTERACT_POINT) <= INTERACT_RANGE:
 		var variant := HistoryResolver.present_variant(events, elapsed_minutes)
 		if variant == "archive":
 			message = "The old storehouse is now a public archive. Its register survived."
@@ -340,6 +347,24 @@ func _make_walls() -> void:
 		wall.add_child(shape)
 		add_child(wall)
 		walls.append(wall)
+	# The drawn registry is separate from the building blocks above. Its counter
+	# and shell persist in both eras; the clerk occupies only the past.
+	_add_registry_blocker(Rect2(200, 190, 81, 62), 1)
+	_add_registry_blocker(Rect2(216, 278, 48, 10), 1)
+	_add_registry_blocker(Rect2(229, 252, 22, 24), PAST_COLLISION_LAYER)
+
+func _add_registry_blocker(rect: Rect2, layer: int) -> void:
+	var body := StaticBody2D.new()
+	body.position = rect.position + rect.size / 2.0
+	body.collision_layer = layer
+	body.collision_mask = 0
+	var collider := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = rect.size
+	collider.shape = shape
+	body.add_child(collider)
+	add_child(body)
+	registry_blockers.append({"rect": rect, "layer": layer})
 
 func _draw() -> void:
 	var past := era == "past"
@@ -372,7 +397,7 @@ func _draw() -> void:
 	draw_circle(Vector2(346, 117), 12, Color("d9c6a2") if past else Color("adb9c2"))
 	draw_line(Vector2(346, 117), Vector2(346, 109), Color("39332b"), 2)
 	draw_line(Vector2(346, 117), Vector2(352, 120), Color("39332b"), 2)
-	# A compact open-front registry stand remains interactable without changing collision.
+	# A compact open-front registry stand has an accessible counter at its front.
 	for ix in range(3):
 		_draw_tile(era_key, "roof", Vector2(200 + ix * 27, 190))
 	_draw_tile(era_key, "wall", Vector2(202, 220))
