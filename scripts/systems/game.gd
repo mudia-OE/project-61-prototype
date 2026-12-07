@@ -1,14 +1,17 @@
 extends Node2D
 
 const PlayerScript = preload("res://scripts/player/player.gd")
+const AutonomousBodyScript = preload("res://scripts/systems/autonomous_body.gd")
 const MAP_SIZE := Vector2(768, 576)
 const ARTIFACT_RADIUS := 19.0
+const ARTIFACT_RELEASE_DISTANCE := 40.0
 const INTERACT_RANGE := 48.0
 
 var player: CharacterBody2D
 var artifact_area: Area2D
 var era := "present"
 var body_positions := {"past": Vector2(130, 420), "present": Vector2(110, 420)}
+var body_agents := {}
 var inventories := {"past": [], "present": []}
 var knowledge: Array[String] = []
 var events := {"preserved": false}
@@ -31,10 +34,12 @@ var clerk_texture: Texture2D
 var walls: Array[StaticBody2D] = []
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_load_art()
 	_make_ui()
 	_make_walls()
+	_create_body_agents()
 	player = PlayerScript.new()
 	player.name = "Player"
 	add_child(player)
@@ -44,13 +49,42 @@ func _ready() -> void:
 	_add_knowledge("The purple emblem marks the genuine artifact.")
 	_refresh_ui()
 
+func _create_body_agents() -> void:
+	var collision_rects: Array[Rect2] = []
+	for wall in walls:
+		var shape: RectangleShape2D = wall.get_child(0).shape
+		collision_rects.append(Rect2(wall.position - shape.size / 2.0, shape.size))
+	var routes := {
+		"past": PackedVector2Array([Vector2(130, 420), Vector2(230, 420), Vector2(230, 490),
+			Vector2(480, 490), Vector2(480, 318), Vector2(370, 285), Vector2(230, 285), Vector2(230, 420)]),
+		"present": PackedVector2Array([Vector2(110, 420), Vector2(230, 420), Vector2(230, 495),
+			Vector2(490, 495), Vector2(490, 320), Vector2(550, 300), Vector2(550, 210),
+			Vector2(470, 210), Vector2(230, 285), Vector2(230, 420)])}
+	for body_era in ["past", "present"]:
+		var agent = AutonomousBodyScript.new()
+		agent.name = "BodyRoutine_" + body_era
+		add_child(agent)
+		agent.configure(body_era, body_positions[body_era], routes[body_era], collision_rects)
+		agent.set_active(body_era != era)
+		body_agents[body_era] = agent
+
 func _process(delta: float) -> void:
 	if not paused:
 		elapsed_minutes += delta
-		body_positions[era] = player.position
 		if era == "past" and elapsed_minutes >= 90.0 and not events["preserved"]:
 			_add_knowledge("The clerk's window for preserving the register has closed.")
 	_refresh_ui()
+
+func _physics_process(_delta: float) -> void:
+	if paused:
+		return
+	body_positions[era] = player.position
+	body_agents[era].position = player.position
+	var inactive_era := "past" if era == "present" else "present"
+	body_positions[inactive_era] = body_agents[inactive_era].position
+	if transition_blocked and not transition_pending and is_instance_valid(artifact_area):
+		if player.position.distance_to(artifact_area.position) > ARTIFACT_RELEASE_DISTANCE:
+			transition_blocked = false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -122,24 +156,30 @@ func _choose_preservation() -> void:
 	_add_knowledge("I asked the clerk to preserve the register in the past.")
 	queue_redraw()
 
-func _on_artifact_entered(body: Node2D) -> void:
+func _on_artifact_entered(body: Node2D, source_area: Area2D = null) -> void:
+	if source_area != null and source_area != artifact_area:
+		return
 	if body != player or transition_blocked or transition_pending or paused:
 		return
 	transition_pending = true
+	transition_blocked = true
 	call_deferred("_switch_era")
 
 func _switch_era() -> void:
 	if not transition_pending:
 		return
 	body_positions[era] = player.position
+	body_agents[era].position = player.position
+	body_agents[era].set_active(true)
 	era = "past" if era == "present" else "present"
-	player.position = body_positions[era]
+	# The receiving body has continued its own route during the other era.
+	body_agents[era].set_active(false)
+	player.position = body_agents[era].position
+	body_positions[era] = player.position
 	player.velocity = Vector2.ZERO
 	player.set_age(era == "present")
 	_rebuild_artifact()
 	var variant := HistoryResolver.present_variant(events, elapsed_minutes)
-	var destination := HistoryResolver.artifact_position(era, variant)
-	transition_blocked = player.position.distance_to(destination) < ARTIFACT_RADIUS + 18.0
 	transition_pending = false
 	message = "Age 17 — the past." if era == "past" else "Age 78 — the present looks different." if variant == "archive" else "Age 78 — the present."
 	_add_knowledge("I experienced a shift between bodies 61 years apart.")
@@ -147,17 +187,13 @@ func _switch_era() -> void:
 	queue_redraw()
 	_refresh_ui()
 
-func _on_artifact_exited(body: Node2D) -> void:
-	if body == player:
-		transition_blocked = false
-
 func _rebuild_artifact() -> void:
 	if is_instance_valid(artifact_area):
 		artifact_area.queue_free()
 	artifact_area = Area2D.new()
 	artifact_area.name = "OriginalArtifact"
 	artifact_area.collision_layer = 0
-	artifact_area.collision_mask = 1
+	artifact_area.collision_mask = 4
 	artifact_area.position = HistoryResolver.artifact_position(era, HistoryResolver.present_variant(events, elapsed_minutes))
 	var collision := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
@@ -165,8 +201,7 @@ func _rebuild_artifact() -> void:
 	collision.shape = circle
 	artifact_area.add_child(collision)
 	add_child(artifact_area)
-	artifact_area.body_entered.connect(_on_artifact_entered)
-	artifact_area.body_exited.connect(_on_artifact_exited)
+	artifact_area.body_entered.connect(_on_artifact_entered.bind(artifact_area))
 	queue_redraw()
 
 func _add_knowledge(fact: String) -> void:
@@ -175,10 +210,15 @@ func _add_knowledge(fact: String) -> void:
 
 func _snapshot() -> Dictionary:
 	body_positions[era] = player.position
+	body_agents[era].position = player.position
+	var inactive_era := "past" if era == "present" else "present"
+	body_positions[inactive_era] = body_agents[inactive_era].position
 	return {"schema_version": SaveManager.SCHEMA_VERSION, "era": era,
 		"elapsed_minutes": elapsed_minutes, "events": events.duplicate(true),
 		"positions": {"past": [body_positions["past"].x, body_positions["past"].y],
 			"present": [body_positions["present"].x, body_positions["present"].y]},
+		"routines": {"past": body_agents["past"].export_state(),
+			"present": body_agents["present"].export_state()},
 		"inventories": inventories.duplicate(true), "knowledge": knowledge.duplicate(),
 		"transition_blocked": transition_blocked}
 
@@ -192,16 +232,20 @@ func _restore(snapshot: Dictionary) -> void:
 	for key in ["past", "present"]:
 		var pos: Array = positions.get(key, [130, 420] if key == "past" else [110, 420])
 		body_positions[key] = Vector2(float(pos[0]), float(pos[1]))
+		var routine: Dictionary = snapshot.get("routines", {}).get(key, {"position": pos})
+		body_agents[key].import_state(routine)
+		body_agents[key].set_active(key != era)
 	inventories = snapshot.get("inventories", {"past": [], "present": []})
 	knowledge.clear()
 	for item in snapshot.get("knowledge", []):
 		knowledge.append(str(item))
-	player.position = body_positions[era]
+	player.position = body_agents[era].position
+	body_positions[era] = player.position
 	player.velocity = Vector2.ZERO
 	player.set_age(era == "present")
 	_rebuild_artifact()
-	var destination := HistoryResolver.artifact_position(era, HistoryResolver.present_variant(events, elapsed_minutes))
-	transition_blocked = player.position.distance_to(destination) < ARTIFACT_RADIUS + 18.0
+	# Keep the guard armed through the first physics frame after loading.
+	transition_blocked = true
 	transition_pending = false
 	queue_redraw()
 

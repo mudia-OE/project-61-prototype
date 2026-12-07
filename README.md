@@ -1,6 +1,6 @@
-# Project 61 visual prototype 0.2
+# Project 61 prototype 0.2.1
 
-This is a small, playable Godot test of the rules in [Core Game Design & First Demo](https://docs.google.com/document/d/1SRqZuSBEgppGd8ECWRZg39sLp8Skvqvn3fe9dnYujzU/edit). Version 0.2 layers an original pixel-art test kit over the existing mechanics, with no developed storyline.
+This is a small, playable Godot test of the rules in [Core Game Design & First Demo](https://docs.google.com/document/d/1SRqZuSBEgppGd8ECWRZg39sLp8Skvqvn3fe9dnYujzU/edit). Version 0.2.1 corrects body autonomy and time-travel re-entry behavior. The visual pass from 0.2 remains a playtest target, with no developed storyline.
 
 ## Setup
 
@@ -16,11 +16,11 @@ The art uses 32 × 48 protagonist frames, 32 × 32 environment tiles, integer vi
 - In the past, talk to the clerk by the central building and press 1 to preserve the register. Return through the artifact to see the altered present. You can also ignore the clerk until the 90-minute deadline.
 - Inspect the central building in the present. The journal records what you learned, without explaining the causal link for you.
 
-The clock advances one game minute per real second, beginning at 08:00. Each body keeps its own position and inventory. Saves are versioned JSON in Godot's `user://` directory.
+The clock advances one game minute per real second, beginning at 08:00. Each body keeps its own position and inventory. While one body is controlled, the other follows an independent waypoint routine in its own era, moving around the street's walls. Returning places the player at that body's current location. Saves are versioned JSON in Godot's `user://` directory; 0.2 saves migrate on load.
 
 ## Checks
 
-Run `godot --headless --path . -s res://tests/test_prototype.gd` for transition, consequence, knowledge, and save checks.
+Run `godot --headless --path . -s res://tests/test_time_travel_021.gd` for the eight autonomy and time-travel regression checks. Run `godot --headless --path . -s res://tests/test_prototype.gd` for existing transition, consequence, knowledge, art-loading, and save checks. See [the 0.2.1 regression report](docs/regression-v0.2.1.md).
 
 ## Repository
 
