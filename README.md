@@ -1,19 +1,19 @@
-# Project 61 prototype 0.2.2
+# Project 61 visual prototype 0.2.3
 
-This is a small, playable Godot test of the rules in [Core Game Design & First Demo](https://docs.google.com/document/d/1SRqZuSBEgppGd8ECWRZg39sLp8Skvqvn3fe9dnYujzU/edit). Version 0.2.2 adds collision to the registry, counter, and past-era clerk while retaining the body autonomy and time-travel corrections from 0.2.1. The visual pass from 0.2 remains a playtest target, with no developed storyline.
+This is a small, playable Godot test of the rules in [Core Game Design & First Demo](https://docs.google.com/document/d/1SRqZuSBEgppGd8ECWRZg39sLp8Skvqvn3fe9dnYujzU/edit). Version 0.2.3 replaces the protagonist, clerk, street material, building, and tapestry art using the supplied visual references. The collision and time-travel fixes from 0.2.2 remain in place. This is an art playtest build, with no developed storyline.
 
 ## Download the playable prototype
 
 | Platform | Playable build |
 | --- | --- |
-| Windows (x86-64) | **[Download ZIP](https://github.com/mudia-OE/project-61-prototype/releases/download/v0.2.2/Project61-Windows-v0.2.2.zip)** |
-| macOS (10.15+) | **[Download ZIP](https://github.com/mudia-OE/project-61-prototype/releases/download/v0.2.2/Project61-macOS-v0.2.2.zip)** |
+| Windows (x86-64) | **[Download ZIP](https://github.com/mudia-OE/project-61-prototype/releases/download/v0.2.3/Project61-Windows-v0.2.3.zip)** |
+| macOS (10.15+) | **[Download ZIP](https://github.com/mudia-OE/project-61-prototype/releases/download/v0.2.3/Project61-macOS-v0.2.3.zip)** |
 
-[Release notes](https://github.com/mudia-OE/project-61-prototype/releases/tag/v0.2.2)
+[Release notes](https://github.com/mudia-OE/project-61-prototype/releases/tag/v0.2.3)
 
 **Windows:** Extract the whole ZIP, then run `Project61.exe`. Keep `Project61.pck` beside it. Godot is not required. The build is unsigned, so Windows may show a publisher warning.
 
-**macOS:** Download and unzip the file, then open `Project61-v0.2.2.app`. Godot is not required. If macOS blocks the unsigned prototype, right-click the app in Finder and choose **Open**.
+**macOS:** Download and unzip the file, then open `Project61-v0.2.3.app`. Godot is not required. If macOS blocks the unsigned prototype, right-click the app in Finder and choose **Open**.
 
 Both downloads are available from this public repository without GitHub sign-in.
 
@@ -21,7 +21,7 @@ Both downloads are available from this public repository without GitHub sign-in.
 
 To run or edit the source, use **Godot 4.7.2 stable** (`.godot-version`). Open `project.godot` and press F6 or F5. The project targets desktop and uses the Compatibility renderer. No external assets or plugins are required.
 
-The art uses 32 × 48 protagonist frames, 32 × 32 environment tiles, integer viewport scaling, and nearest texture filtering. See [the visual prototype notes](docs/visual-prototype-v0.2.md) for the asset inventory and design decisions. The checked-in PNGs are ready to use; Pillow is needed only to regenerate them with `python3 tools/generate_art.py`.
+The new character atlases display as 32 × 48 protagonist frames. The street uses 32 × 32 tiles sampled from past and present material atlases, with integer viewport scaling and nearest texture filtering. See [the art pass notes](docs/art-v0.2.3.md) for the new assets and their current limits. The older generated PNGs and `tools/generate_art.py` remain as the 0.2 baseline; the 0.2.3 atlases are separate checked-in assets.
 
 ## Play
 

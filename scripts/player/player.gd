@@ -1,8 +1,12 @@
 extends CharacterBody2D
 
 const SPEED := 155.0
-const YOUNG_TEXTURE = preload("res://assets/characters/young_walk.png")
-const OLD_TEXTURE = preload("res://assets/characters/old_walk.png")
+const YOUNG_TEXTURE = preload("res://assets/characters/young_atlas_v03.png")
+const OLD_TEXTURE = preload("res://assets/characters/old_atlas_v03.png")
+const YOUNG_COLUMNS := [300, 530, 765, 1005]
+const OLD_COLUMNS := [330, 540, 760, 975]
+const ROWS := [0, 270, 540, 810]
+const FRAME_SIZE := Vector2(155, 270)
 var older := true
 var sprite: Sprite2D
 var direction := 0
@@ -28,9 +32,10 @@ func _ready() -> void:
 	sprite.name = "AgeSprite"
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.texture = OLD_TEXTURE
-	sprite.hframes = 3
-	sprite.vframes = 4
+	sprite.region_enabled = true
+	sprite.scale = Vector2(32.0 / FRAME_SIZE.x, 48.0 / FRAME_SIZE.y)
 	add_child(sprite)
+	_set_frame(0, 0)
 
 func _physics_process(delta: float) -> void:
 	if get_tree().paused:
@@ -43,17 +48,21 @@ func _physics_process(delta: float) -> void:
 			direction = 2 if velocity.x > 0.0 else 1
 		else:
 			direction = 0 if velocity.y > 0.0 else 3
-		sprite.frame_coords = Vector2i(1 + (int(walk_clock) % 2), direction)
+		_set_frame(direction, 1 + (int(walk_clock) % 3))
 	else:
 		walk_clock = 0.0
-		sprite.frame_coords = Vector2i(0, direction)
+		_set_frame(direction, 0)
 
 func set_age(is_older: bool) -> void:
 	older = is_older
 	collision_mask = 1 if older else 1 | 16
 	if sprite != null:
 		sprite.texture = OLD_TEXTURE if older else YOUNG_TEXTURE
-		sprite.frame_coords = Vector2i(0, direction)
+		_set_frame(direction, 0)
+
+func _set_frame(facing: int, pose: int) -> void:
+	var columns := OLD_COLUMNS if older else YOUNG_COLUMNS
+	sprite.region_rect = Rect2(Vector2(columns[pose], ROWS[facing]), FRAME_SIZE)
 
 func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(-13, 20), Vector2(-8, 17), Vector2(8, 17), Vector2(13, 20), Vector2(8, 23), Vector2(-8, 23)]), Color(0.08, 0.09, 0.11, 0.3))

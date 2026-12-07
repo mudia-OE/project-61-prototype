@@ -12,7 +12,9 @@ func run_tests() -> void:
 		await physics_frame
 	_assert(game.era == "present", "starts in present")
 	_assert(game.tile_textures.size() == 18 and game.prop_textures.size() == 12, "both eras load tile and prop art")
-	_assert(game.player.sprite.texture.get_size() == Vector2(96, 192), "character frames are 32 by 48")
+	_assert(game.player.sprite.texture.get_size() == Vector2(1448, 1086) and
+		game.player.sprite.region_enabled and game.player.sprite.scale * game.player.sprite.region_rect.size == Vector2(32, 48),
+		"new character atlases render at 32 by 48")
 	_assert(game.artifact_textures.size() == 2, "both artifact forms load")
 	game.player.position = Vector2(648, 213)
 	for i in range(4):

@@ -323,14 +323,25 @@ func _refresh_ui() -> void:
 	queue_redraw()
 
 func _load_art() -> void:
+	var atlas_slots := {"pavement": 0, "road": 1, "grass": 2, "wall": 3,
+		"roof": 4, "window": 5, "door": 6, "soil": 7, "trim": 8}
 	for age in ["past", "present"]:
-		for kind in ["pavement", "road", "grass", "wall", "roof", "window", "door", "soil", "trim"]:
-			tile_textures[age + "_" + kind] = load("res://assets/tiles/%s_%s.png" % [age, kind])
+		var environment_atlas: Texture2D = load("res://assets/tiles/%s_atlas_v03.png" % age)
+		for kind in atlas_slots:
+			var slot: int = atlas_slots[kind]
+			var tile := AtlasTexture.new()
+			tile.atlas = environment_atlas
+			tile.region = Rect2(Vector2((slot % 3) * 418, floori(float(slot) / 3.0) * 418), Vector2(418, 418))
+			tile_textures[age + "_" + kind] = tile
 		for kind in ["bench", "lamp", "sign", "crate", "plant", "desk"]:
 			prop_textures[age + "_" + kind] = load("res://assets/props/%s_%s.png" % [age, kind])
-	artifact_textures["genuine"] = load("res://assets/props/caste_i_original.png")
-	artifact_textures["replica"] = load("res://assets/props/caste_i_replica.png")
-	clerk_texture = load("res://assets/characters/clerk.png")
+	var tapestry_atlas: Texture2D = load("res://assets/props/caste_i_tapestry_atlas_v03.png")
+	for form in ["genuine", "replica"]:
+		var tapestry := AtlasTexture.new()
+		tapestry.atlas = tapestry_atlas
+		tapestry.region = Rect2(80 if form == "genuine" else 800, 0, 650, 1024)
+		artifact_textures[form] = tapestry
+	clerk_texture = load("res://assets/characters/clerk_atlas_v03.png")
 
 func _make_walls() -> void:
 	for data in [Rect2(0, 0, 768, 25), Rect2(0, 551, 768, 25),
@@ -408,7 +419,7 @@ func _draw() -> void:
 	draw_rect(Rect2(204, 205, 73, 17), sign_color)
 	draw_string(ThemeDB.fallback_font, Vector2(207, 218), "REGISTRY" if past else "ARCHIVE" if variant == "archive" else "CLOSED", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("f0e4cf") if past else Color("d2dde1"))
 	if past:
-		draw_texture_rect(clerk_texture, Rect2(224, 224, 32, 48), false)
+		draw_texture_rect_region(clerk_texture, Rect2(224, 224, 32, 48), Rect2(140, 0, 170, 310))
 	else:
 		_draw_prop(era_key, "sign", Vector2(218, 239))
 	# Props sit along the street edge, leaving the original walk routes open.
@@ -440,7 +451,7 @@ func _draw_block(era_key: String, rect: Rect2) -> void:
 		for y in range(int(rect.position.y), int(rect.end.y), tile_size):
 			var kind := "roof" if y < rect.position.y + 32 else "wall"
 			var visible_size := Vector2(minf(32.0, rect.end.x - float(x)), minf(32.0, rect.end.y - float(y)))
-			draw_texture_rect_region(tile_textures[era_key + "_" + kind], Rect2(Vector2(x, y), visible_size), Rect2(Vector2.ZERO, visible_size))
+			draw_texture_rect(tile_textures[era_key + "_" + kind], Rect2(Vector2(x, y), visible_size), false)
 	draw_rect(rect, Color("39332b") if era_key == "past" else Color("202630"), false, 2)
 	if rect.position.y < 200.0:
 		# The upper approach keeps a more formal, maintained facade.
@@ -468,9 +479,4 @@ func _draw_light(pos: Vector2, past: bool) -> void:
 
 func _draw_tapestry(pos: Vector2, genuine: bool) -> void:
 	var texture: Texture2D = artifact_textures["genuine" if genuine else "replica"]
-	if genuine:
-		var support := Color("665443") if era == "past" else Color("36434f")
-		draw_line(pos + Vector2(-16, -20), pos + Vector2(17, -20), support, 3)
-		draw_line(pos + Vector2(-13, -21), pos + Vector2(-13, 20), support, 2)
-		draw_line(pos + Vector2(14, -21), pos + Vector2(14, 20), support, 2)
-	draw_texture_rect(texture, Rect2(pos - Vector2(16, 20), Vector2(32, 40)), false)
+	draw_texture_rect(texture, Rect2(pos - Vector2(19, 25), Vector2(38, 50)), false)
