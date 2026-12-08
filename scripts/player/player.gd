@@ -7,6 +7,7 @@ const YOUNG_COLUMNS := [300, 530, 765, 1005]
 const OLD_COLUMNS := [330, 540, 760, 975]
 const ROWS := [0, 270, 540, 810]
 const FRAME_SIZE := Vector2(155, 270)
+const WALK_CYCLE := [1, 0, 2, 0, 3, 0]
 var older := true
 var sprite: Sprite2D
 var direction := 0
@@ -43,12 +44,12 @@ func _physics_process(delta: float) -> void:
 	velocity = Input.get_vector("move_left", "move_right", "move_up", "move_down") * SPEED
 	move_and_slide()
 	if velocity.length_squared() > 1.0:
-		walk_clock += delta * 7.0
+		walk_clock += delta * 10.0
 		if absf(velocity.x) > absf(velocity.y):
 			direction = 2 if velocity.x > 0.0 else 1
 		else:
 			direction = 0 if velocity.y > 0.0 else 3
-		_set_frame(direction, 1 + (int(walk_clock) % 3))
+		_set_frame(direction, WALK_CYCLE[int(walk_clock) % WALK_CYCLE.size()])
 	else:
 		walk_clock = 0.0
 		_set_frame(direction, 0)

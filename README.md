@@ -1,19 +1,19 @@
-# Project 61 visual prototype 0.2.3
+# Project 61 visual prototype 0.2.4
 
-This is a small, playable Godot test of the rules in [Core Game Design & First Demo](https://docs.google.com/document/d/1SRqZuSBEgppGd8ECWRZg39sLp8Skvqvn3fe9dnYujzU/edit). Version 0.2.3 replaces the protagonist, clerk, street material, building, and tapestry art using the supplied visual references. The collision and time-travel fixes from 0.2.2 remain in place. This is an art playtest build, with no developed storyline.
+This is a small, playable Godot test of the rules in [Core Game Design & First Demo](https://docs.google.com/document/d/1SRqZuSBEgppGd8ECWRZg39sLp8Skvqvn3fe9dnYujzU/edit). Version 0.2.4 redraws the block as connected upper facades, recessed alleys, broad roads and sidewalks, and quieter ground surfaces. Tapestries now hang from street gateways. The dialogue panel appears only for active messages and decisions. Character walking uses intermediate idle frames. The collision and time-travel rules remain in place. This is still an art playtest build.
 
 ## Download the playable prototype
 
 | Platform | Playable build |
 | --- | --- |
-| Windows (x86-64) | **[Download ZIP](https://github.com/mudia-OE/project-61-prototype/releases/download/v0.2.3/Project61-Windows-v0.2.3.zip)** |
-| macOS (10.15+) | **[Download ZIP](https://github.com/mudia-OE/project-61-prototype/releases/download/v0.2.3/Project61-macOS-v0.2.3.zip)** |
+| Windows (x86-64) | **[Download ZIP](https://github.com/mudia-OE/project-61-prototype/releases/download/v0.2.4/Project61-Windows-v0.2.4.zip)** |
+| macOS (10.15+) | **[Download ZIP](https://github.com/mudia-OE/project-61-prototype/releases/download/v0.2.4/Project61-macOS-v0.2.4.zip)** |
 
-[Release notes](https://github.com/mudia-OE/project-61-prototype/releases/tag/v0.2.3)
+[Release notes](https://github.com/mudia-OE/project-61-prototype/releases/tag/v0.2.4)
 
 **Windows:** Extract the whole ZIP, then run `Project61.exe`. Keep `Project61.pck` beside it. Godot is not required. The build is unsigned, so Windows may show a publisher warning.
 
-**macOS:** Download the ZIP again if you have an earlier 0.2.3 copy, unzip it, then open `Project61-v0.2.3.app`. Godot is not required. The app has a valid ad hoc signature but is not Apple notarized. If macOS blocks it, try opening it once, then go to **System Settings → Privacy & Security** and choose **Open Anyway** for Project61. If you still see “damaged,” delete the old extracted app and unzip the new download before trying again.
+**macOS:** Unzip the download, then open `Project61-v0.2.4.app`. Godot is not required. The app has a valid ad hoc signature but is not Apple notarized. If macOS blocks it, try opening it once, then go to **System Settings → Privacy & Security** and choose **Open Anyway** for Project61.
 
 Both downloads are available from this public repository without GitHub sign-in.
 

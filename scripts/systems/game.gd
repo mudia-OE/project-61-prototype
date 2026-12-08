@@ -26,6 +26,9 @@ var restart_armed_until := 0
 var message := "Find the purple emblem. It works without pressing a key."
 var status_label: Label
 var message_label: Label
+var dialogue_frame: ColorRect
+var message_until := 0
+var last_message := ""
 var help_label: Label
 var journal_panel: ColorRect
 var flash_overlay: ColorRect
@@ -261,22 +264,22 @@ func _make_ui() -> void:
 	add_child(canvas)
 	var top_frame := ColorRect.new()
 	top_frame.color = Color("202631e8")
-	top_frame.size = Vector2(768, 62)
+	top_frame.size = Vector2(768, 34)
 	top_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.add_child(top_frame)
-	var bottom_frame := ColorRect.new()
-	bottom_frame.color = Color("202631ee")
-	bottom_frame.position = Vector2(0, 508)
-	bottom_frame.size = Vector2(768, 68)
-	bottom_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	canvas.add_child(bottom_frame)
+	dialogue_frame = ColorRect.new()
+	dialogue_frame.color = Color("202631ee")
+	dialogue_frame.position = Vector2(72, 507)
+	dialogue_frame.size = Vector2(624, 58)
+	dialogue_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(dialogue_frame)
 	status_label = Label.new()
 	status_label.position = Vector2(12, 8)
 	status_label.add_theme_font_size_override("font_size", 16)
 	canvas.add_child(status_label)
 	message_label = Label.new()
-	message_label.position = Vector2(16, 519)
-	message_label.size = Vector2(744, 50)
+	message_label.position = Vector2(88, 516)
+	message_label.size = Vector2(592, 42)
 	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	message_label.add_theme_font_size_override("font_size", 15)
 	canvas.add_child(message_label)
@@ -309,17 +312,21 @@ func _refresh_ui() -> void:
 	var total := int(elapsed_minutes)
 	var hour := 8 + total / 60
 	var minute := total % 60
-	status_label.text = "%s  |  %02d:%02d  |  %s" % ["PAST • 17" if era == "past" else "PRESENT • 78", hour, minute, "PAUSED" if paused else ""]
+	status_label.text = "%s  |  %02d:%02d%s" % ["PAST • 17" if era == "past" else "PRESENT • 78", hour, minute, "  |  PAUSED" if paused else ""]
+	if message != last_message:
+		last_message = message
+		message_until = Time.get_ticks_msec() + 4500
 	message_label.text = message
+	var show_dialogue := message.begins_with("Clerk's decision") or paused or Time.get_ticks_msec() < message_until
+	dialogue_frame.visible = show_dialogue
+	message_label.visible = show_dialogue
 	journal_panel.visible = journal_open
 	if journal_open:
 		help_label.position = Vector2(26, 84)
 		help_label.size = Vector2(470, 270)
 		help_label.text = "OBSERVATIONS   [ J to close ]\n\n" + "\n".join(knowledge)
 	else:
-		help_label.position = Vector2(16, 37)
-		help_label.size = Vector2(740, 25)
-		help_label.text = "WASD / arrows move   E inspect/talk   J journal   Esc pause   F5 save   F9 load   R restart"
+		help_label.text = ""
 	queue_redraw()
 
 func _load_art() -> void:
@@ -381,23 +388,8 @@ func _draw() -> void:
 	var past := era == "past"
 	var era_key := "past" if past else "present"
 	var variant := HistoryResolver.present_variant(events, elapsed_minutes)
-	# The street plan never changes. Material, wear, and civic signage do.
-	for tx in range(24):
-		for ty in range(18):
-			var kind := "pavement"
-			if (tx >= 6 and tx <= 17 and ty >= 7 and ty <= 10) or (tx >= 10 and tx <= 13 and ty >= 4 and ty <= 16):
-				kind = "road"
-			elif (tx <= 3 or tx >= 20) and ty >= 6 and ty <= 13:
-				kind = "grass"
-			elif (tx + ty * 3) % 13 == 0:
-				kind = "soil"
-			_draw_tile(era_key, kind, Vector2(tx * 32, ty * 32))
-	# Cracked curbs and the same junction remain recognizable in both periods.
-	var curb := Color("c5ad83") if past else Color("a0acb1")
-	for y in [222, 355]:
-		draw_line(Vector2(193, y), Vector2(565, y), curb, 2)
-	for x in [315, 450]:
-		draw_line(Vector2(x, 166), Vector2(x, 507), curb, 2)
+	_draw_ground(era_key)
+	_draw_district_links(era_key)
 	for wall in walls:
 		var pos := wall.position
 		var size: Vector2 = wall.get_child(0).shape.size
@@ -445,29 +437,77 @@ func _draw() -> void:
 func _draw_tile(era_key: String, kind: String, pos: Vector2) -> void:
 	draw_texture_rect(tile_textures[era_key + "_" + kind], Rect2(pos, Vector2(32, 32)), false)
 
+func _draw_ground(era_key: String) -> void:
+	var past := era_key == "past"
+	var walk := Color("a78d6c") if past else Color("56636b")
+	var road := Color("675a4c") if past else Color("303c46")
+	var edge := Color("d0b892") if past else Color("87979f")
+	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), walk)
+	# One continuous north-south route and a cross street define the district.
+	draw_rect(Rect2(312, 145, 148, 405), road)
+	draw_rect(Rect2(66, 221, 636, 135), road)
+	draw_rect(Rect2(296, 204, 180, 168), road)
+	for x in [299.0, 473.0]:
+		draw_line(Vector2(x, 151), Vector2(x, 219), edge, 3)
+		draw_line(Vector2(x, 360), Vector2(x, 542), edge, 3)
+	for y in [208.0, 369.0]:
+		draw_line(Vector2(68, y), Vector2(299, y), edge, 3)
+		draw_line(Vector2(474, y), Vector2(700, y), edge, 3)
+	# Directional wear and drain lines read at map scale without square stamps.
+	var wear := Color("89745b79") if past else Color("6a7b8570")
+	for segment in [[Vector2(96, 294), Vector2(180, 294)],
+		[Vector2(261, 312), Vector2(287, 308)],
+		[Vector2(492, 283), Vector2(581, 283)],
+		[Vector2(343, 407), Vector2(343, 443)]]:
+		draw_line(segment[0], segment[1], wear, 2)
+	for drain in [Vector2(204, 211), Vector2(551, 370)]:
+		draw_rect(Rect2(drain, Vector2(22, 4)), edge.darkened(0.3))
+		for offset in [4.0, 10.0, 16.0]:
+			draw_line(drain + Vector2(offset, 0), drain + Vector2(offset, 4), road, 1)
+	var shadow := Color(0.08, 0.07, 0.08, 0.18) if past else Color(0.02, 0.05, 0.09, 0.28)
+	for zone in [Rect2(55, 157, 632, 10), Rect2(73, 389, 124, 10), Rect2(295, 449, 140, 10), Rect2(558, 460, 111, 10)]:
+		draw_rect(zone, shadow)
+
+func _draw_district_links(era_key: String) -> void:
+	var past := era_key == "past"
+	var masonry := Color("867055") if past else Color("43515b")
+	var roof := Color("5a4032") if past else Color("26333e")
+	# Shared roofline and recessed alley openings connect the three upper facades.
+	draw_rect(Rect2(55, 42, 640, 28), roof)
+	draw_rect(Rect2(55, 68, 640, 12), masonry)
+	for alley in [Rect2(215, 80, 55, 93), Rect2(425, 80, 90, 93)]:
+		draw_rect(alley, Color("76624e") if past else Color("3b4750"))
+		draw_rect(Rect2(alley.position.x + 5, alley.position.y, alley.size.x - 10, alley.size.y), Color("3a302b") if past else Color("222b33"))
+		draw_line(alley.position + Vector2(0, 87), alley.end - Vector2(0, 6), masonry.lightened(0.2), 2)
+	# Lower district uses continuous awnings, with dark walkable passageways below.
+	for span in [Rect2(54, 309, 145, 10), Rect2(188, 368, 127, 11),
+		Rect2(424, 368, 146, 11), Rect2(555, 377, 135, 10)]:
+		draw_rect(span, roof)
+		draw_rect(Rect2(span.position.x, span.end.y, span.size.x, 3), masonry)
+	for passage in [Rect2(190, 381, 105, 75), Rect2(425, 381, 140, 75)]:
+		draw_rect(Rect2(passage.position.x, passage.position.y, passage.size.x, 6), masonry.darkened(0.28))
+		draw_rect(Rect2(passage.position.x + 4, passage.position.y + 6, passage.size.x - 8, 2), masonry.lightened(0.12))
+
 func _draw_block(era_key: String, rect: Rect2) -> void:
-	var tile_size := 32
-	for x in range(int(rect.position.x), int(rect.end.x), tile_size):
-		for y in range(int(rect.position.y), int(rect.end.y), tile_size):
-			var kind := "roof" if y < rect.position.y + 32 else "wall"
-			var visible_size := Vector2(minf(32.0, rect.end.x - float(x)), minf(32.0, rect.end.y - float(y)))
-			draw_texture_rect(tile_textures[era_key + "_" + kind], Rect2(Vector2(x, y), visible_size), false)
-	draw_rect(rect, Color("39332b") if era_key == "past" else Color("202630"), false, 2)
-	if rect.position.y < 200.0:
-		# The upper approach keeps a more formal, maintained facade.
-		var stone_trim := Color("d9c6a2") if era_key == "past" else Color("adb9c2")
-		draw_rect(Rect2(rect.position.x + 4, rect.end.y - 11, rect.size.x - 8, 3), stone_trim)
-		for pillar_x in [rect.position.x + 7, rect.end.x - 11]:
-			draw_rect(Rect2(pillar_x, rect.position.y + 27, 3, rect.size.y - 31), stone_trim.darkened(0.2))
-	else:
-		# Repairs, grime, and small plants mark the lower street.
-		var worn := Color("665443") if era_key == "past" else Color("465c55")
-		draw_line(rect.position + Vector2(19, 41), rect.position + Vector2(28, 44), worn, 2)
-		draw_line(rect.end - Vector2(36, 17), rect.end - Vector2(22, 17), worn, 2)
-	if rect.size.x > 95 and rect.size.y > 50 and rect.position.y > 30:
-		_draw_tile(era_key, "window", rect.position + Vector2(20, 28))
-		_draw_tile(era_key, "window", rect.position + Vector2(rect.size.x - 48, 28))
-		_draw_tile(era_key, "door", rect.position + Vector2(rect.size.x / 2.0 - 16, 29))
+	var past := era_key == "past"
+	var wall_color := Color("9a8162") if past else Color("57636b")
+	var roof_color := Color("704737") if past else Color("293945")
+	var trim := Color("d2b68a") if past else Color("8b9da6")
+	var shade := Color("40352e") if past else Color("1b2731")
+	draw_rect(rect, wall_color)
+	draw_rect(Rect2(rect.position, Vector2(rect.size.x, 25)), roof_color)
+	draw_rect(Rect2(rect.position.x, rect.position.y + 22, rect.size.x, 5), shade)
+	draw_rect(Rect2(rect.position.x + 5, rect.end.y - 10, rect.size.x - 10, 3), trim)
+	for x in range(int(rect.position.x + 22), int(rect.end.x - 15), 48):
+		if absf(float(x) - rect.get_center().x) > 22.0:
+			_draw_tile(era_key, "window", Vector2(x, rect.position.y + 29))
+			draw_rect(Rect2(x - 2, rect.position.y + 27, 36, 36), shade, false, 2)
+	_draw_tile(era_key, "door", Vector2(rect.get_center().x - 16, rect.position.y + 28))
+	draw_rect(Rect2(rect.get_center().x - 19, rect.position.y + 26, 38, 39), shade, false, 2)
+	for pillar_x in [rect.position.x + 5, rect.end.x - 8]:
+		draw_rect(Rect2(pillar_x, rect.position.y + 25, 3, rect.size.y - 29), trim.darkened(0.22))
+	if rect.position.y >= 300.0:
+		draw_line(rect.position + Vector2(12, 50), rect.position + Vector2(29, 54), shade, 2)
 
 func _draw_prop(era_key: String, kind: String, pos: Vector2) -> void:
 	draw_texture_rect(prop_textures[era_key + "_" + kind], Rect2(pos, Vector2(48, 48)), false)
@@ -479,4 +519,11 @@ func _draw_light(pos: Vector2, past: bool) -> void:
 
 func _draw_tapestry(pos: Vector2, genuine: bool) -> void:
 	var texture: Texture2D = artifact_textures["genuine" if genuine else "replica"]
+	var stone := Color("8e795e") if era == "past" else Color("53616a")
+	var beam := Color("563d32") if era == "past" else Color("273540")
+	# A narrow gateway carries the cloth above the walkable activation area.
+	draw_rect(Rect2(pos.x - 29, pos.y - 34, 58, 6), beam)
+	for side in [-27.0, 24.0]:
+		draw_rect(Rect2(pos.x + side, pos.y - 29, 4, 59), stone)
+		draw_rect(Rect2(pos.x + side - 2, pos.y + 27, 8, 3), beam)
 	draw_texture_rect(texture, Rect2(pos - Vector2(19, 25), Vector2(38, 50)), false)
